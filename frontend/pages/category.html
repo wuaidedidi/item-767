@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分类管理 - 药店进销存管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+    <div class="main-wrapper">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="../dashboard.html" class="sidebar-brand"><i class="bi bi-capsule"></i><span>药店管理系统</span></a>
+            </div>
+            <nav class="sidebar-menu">
+                <div class="menu-category">主菜单</div>
+                <a href="../dashboard.html" class="menu-item"><i class="bi bi-speedometer2"></i><span>控制台</span></a>
+                <div class="menu-category">库存管理</div>
+                <a href="medicine.html" class="menu-item"><i class="bi bi-capsule-pill"></i><span>药品管理</span></a>
+                <a href="category.html" class="menu-item active"><i class="bi bi-tags"></i><span>分类管理</span></a>
+                <a href="inventory.html" class="menu-item"><i class="bi bi-box-seam"></i><span>库存查询</span></a>
+                <div class="menu-category">进销管理</div>
+                <a href="supplier.html" class="menu-item"><i class="bi bi-truck"></i><span>供应商管理</span></a>
+                <a href="purchase.html" class="menu-item"><i class="bi bi-cart-plus"></i><span>采购管理</span></a>
+                <a href="sale.html" class="menu-item"><i class="bi bi-cart-check"></i><span>销售管理</span></a>
+                <div class="menu-category">系统管理</div>
+                <a href="user.html" class="menu-item admin-only"><i class="bi bi-people"></i><span>用户管理</span></a>
+                <a href="profile.html" class="menu-item"><i class="bi bi-person-circle"></i><span>个人中心</span></a>
+            </nav>
+        </aside>
+        
+        <main class="main-content">
+            <header class="top-header">
+                <h1 class="page-title">分类管理</h1>
+                <div class="header-actions">
+                    <div class="dropdown">
+                        <div class="user-dropdown" data-bs-toggle="dropdown">
+                            <div class="user-avatar">A</div>
+                            <div class="user-info"><div class="user-name">管理员</div><div class="user-role">系统管理员</div></div>
+                        </div>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="profile.html"><i class="bi bi-person me-2"></i>个人中心</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+            
+            <div class="content-area">
+                <div class="data-card">
+                    <div class="data-card-header">
+                        <h5 class="data-card-title">分类列表</h5>
+                        <button class="btn btn-primary" onclick="showAddModal()">
+                            <i class="bi bi-plus-circle me-2"></i>添加分类
+                        </button>
+                    </div>
+                    <div class="data-card-body">
+                        <div class="table-responsive">
+                            <table class="table data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>名称</th>
+                                        <th>描述</th>
+                                        <th>状态</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="categoryTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="p-3" id="pagination"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <div class="modal fade" id="categoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">添加分类</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="categoryForm">
+                        <input type="hidden" id="categoryId">
+                        <div class="mb-3">
+                            <label class="form-label">分类名称 *</label>
+                            <input type="text" class="form-control" id="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">描述</label>
+                            <textarea class="form-control" id="description" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveCategory()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast-container"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/common.js"></script>
+    <script>
+        let currentPage = 1;
+        const pageSize = 10;
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            initUserInfo();
+            await loadCategories();
+        });
+        
+        async function loadCategories(page = 1) {
+            currentPage = page;
+            try {
+                const response = await api.getCategoryList({ page, size: pageSize });
+                const { records, total } = response.data;
+                
+                const tbody = document.getElementById('categoryTableBody');
+                if (records.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-5"><div class="empty-state"><i class="bi bi-tags"></i><h5>暂无分类数据</h5></div></td></tr>';
+                } else {
+                    tbody.innerHTML = records.map(c => `
+                        <tr>
+                            <td>${c.id}</td>
+                            <td><strong>${c.name}</strong></td>
+                            <td>${c.description || '-'}</td>
+                            <td>${getStatusBadge(c.status)}</td>
+                            <td>${formatDate(c.createTime)}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary btn-action" onclick="editCategory(${c.id}, '${c.name}', '${c.description || ''}')"><i class="bi bi-pencil"></i></button>
+                                <button class="btn btn-sm btn-outline-danger btn-action" onclick="deleteCategory(${c.id})"><i class="bi bi-trash"></i></button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                renderPagination('pagination', currentPage, total, pageSize, loadCategories);
+            } catch (error) {
+                showToast('加载分类失败', 'error');
+            }
+        }
+        
+        function showAddModal() {
+            document.getElementById('modalTitle').textContent = '添加分类';
+            document.getElementById('categoryForm').reset();
+            document.getElementById('categoryId').value = '';
+            new bootstrap.Modal(document.getElementById('categoryModal')).show();
+        }
+        
+        function editCategory(id, name, description) {
+            document.getElementById('modalTitle').textContent = '编辑分类';
+            document.getElementById('categoryId').value = id;
+            document.getElementById('name').value = name;
+            document.getElementById('description').value = description;
+            new bootstrap.Modal(document.getElementById('categoryModal')).show();
+        }
+        
+        async function saveCategory() {
+            const id = document.getElementById('categoryId').value;
+            const data = {
+                name: document.getElementById('name').value.trim(),
+                description: document.getElementById('description').value.trim()
+            };
+            
+            if (!data.name) { showToast('请输入分类名称', 'error'); return; }
+            
+            try {
+                if (id) {
+                    await api.updateCategory(id, data);
+                    showToast('分类更新成功', 'success');
+                } else {
+                    await api.createCategory(data);
+                    showToast('分类添加成功', 'success');
+                }
+                bootstrap.Modal.getInstance(document.getElementById('categoryModal')).hide();
+                loadCategories(currentPage);
+            } catch (error) {
+                showToast(error.message || '保存失败', 'error');
+            }
+        }
+        
+        function deleteCategory(id) {
+            showConfirm('确定要删除这个分类吗？', async () => {
+                try {
+                    await api.deleteCategory(id);
+                    showToast('分类删除成功', 'success');
+                    loadCategories(currentPage);
+                } catch (error) {
+                    showToast(error.message || '删除失败', 'error');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

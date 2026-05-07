@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>供应商管理 - 药店进销存管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+    <div class="main-wrapper">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="../dashboard.html" class="sidebar-brand"><i class="bi bi-capsule"></i><span>药店管理系统</span></a>
+            </div>
+            <nav class="sidebar-menu">
+                <div class="menu-category">主菜单</div>
+                <a href="../dashboard.html" class="menu-item"><i class="bi bi-speedometer2"></i><span>控制台</span></a>
+                <div class="menu-category">库存管理</div>
+                <a href="medicine.html" class="menu-item"><i class="bi bi-capsule-pill"></i><span>药品管理</span></a>
+                <a href="category.html" class="menu-item"><i class="bi bi-tags"></i><span>分类管理</span></a>
+                <a href="inventory.html" class="menu-item"><i class="bi bi-box-seam"></i><span>库存查询</span></a>
+                <div class="menu-category">进销管理</div>
+                <a href="supplier.html" class="menu-item active"><i class="bi bi-truck"></i><span>供应商管理</span></a>
+                <a href="purchase.html" class="menu-item"><i class="bi bi-cart-plus"></i><span>采购管理</span></a>
+                <a href="sale.html" class="menu-item"><i class="bi bi-cart-check"></i><span>销售管理</span></a>
+                <div class="menu-category">系统管理</div>
+                <a href="user.html" class="menu-item admin-only"><i class="bi bi-people"></i><span>用户管理</span></a>
+                <a href="profile.html" class="menu-item"><i class="bi bi-person-circle"></i><span>个人中心</span></a>
+            </nav>
+        </aside>
+        
+        <main class="main-content">
+            <header class="top-header">
+                <h1 class="page-title">供应商管理</h1>
+                <div class="header-actions">
+                    <div class="dropdown">
+                        <div class="user-dropdown" data-bs-toggle="dropdown">
+                            <div class="user-avatar">A</div>
+                            <div class="user-info"><div class="user-name">管理员</div><div class="user-role">系统管理员</div></div>
+                        </div>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="profile.html"><i class="bi bi-person me-2"></i>个人中心</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+            
+            <div class="content-area">
+                <div class="data-card">
+                    <div class="data-card-header">
+                        <h5 class="data-card-title">供应商列表</h5>
+                        <div class="d-flex gap-2">
+                            <input type="text" class="form-control" id="searchName" placeholder="搜索供应商..." style="width: 200px;">
+                            <button class="btn btn-outline-primary" onclick="loadSuppliers()"><i class="bi bi-search"></i></button>
+                            <button class="btn btn-primary" onclick="showAddModal()"><i class="bi bi-plus-circle me-2"></i>添加供应商</button>
+                        </div>
+                    </div>
+                    <div class="data-card-body">
+                        <div class="table-responsive">
+                            <table class="table data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>名称</th>
+                                        <th>联系人</th>
+                                        <th>电话</th>
+                                        <th>地址</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="supplierTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="p-3" id="pagination"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <div class="modal fade" id="supplierModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">添加供应商</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="supplierForm">
+                        <input type="hidden" id="supplierId">
+                        <div class="mb-3">
+                            <label class="form-label">供应商名称 *</label>
+                            <input type="text" class="form-control" id="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">联系人</label>
+                            <input type="text" class="form-control" id="contactPerson">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">联系电话</label>
+                            <input type="text" class="form-control" id="phone">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">地址</label>
+                            <textarea class="form-control" id="address" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveSupplier()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast-container"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/common.js"></script>
+    <script>
+        let currentPage = 1;
+        const pageSize = 10;
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            initUserInfo();
+            await loadSuppliers();
+        });
+        
+        async function loadSuppliers(page = 1) {
+            currentPage = page;
+            const name = document.getElementById('searchName').value;
+            try {
+                const response = await api.getSupplierList({ page, size: pageSize, name });
+                const { records, total } = response.data;
+                
+                const tbody = document.getElementById('supplierTableBody');
+                if (records.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-5"><div class="empty-state"><i class="bi bi-truck"></i><h5>暂无供应商数据</h5></div></td></tr>';
+                } else {
+                    tbody.innerHTML = records.map(s => `
+                        <tr>
+                            <td>${s.id}</td>
+                            <td><strong>${s.name}</strong></td>
+                            <td>${s.contactPerson || '-'}</td>
+                            <td>${s.phone || '-'}</td>
+                            <td>${s.address || '-'}</td>
+                            <td>${getStatusBadge(s.status)}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary btn-action" onclick='editSupplier(${JSON.stringify(s)})'><i class="bi bi-pencil"></i></button>
+                                <button class="btn btn-sm btn-outline-danger btn-action" onclick="deleteSupplier(${s.id})"><i class="bi bi-trash"></i></button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                renderPagination('pagination', currentPage, total, pageSize, loadSuppliers);
+            } catch (error) {
+                showToast('加载供应商失败', 'error');
+            }
+        }
+        
+        function showAddModal() {
+            document.getElementById('modalTitle').textContent = '添加供应商';
+            document.getElementById('supplierForm').reset();
+            document.getElementById('supplierId').value = '';
+            new bootstrap.Modal(document.getElementById('supplierModal')).show();
+        }
+        
+        function editSupplier(s) {
+            document.getElementById('modalTitle').textContent = '编辑供应商';
+            document.getElementById('supplierId').value = s.id;
+            document.getElementById('name').value = s.name;
+            document.getElementById('contactPerson').value = s.contactPerson || '';
+            document.getElementById('phone').value = s.phone || '';
+            document.getElementById('address').value = s.address || '';
+            new bootstrap.Modal(document.getElementById('supplierModal')).show();
+        }
+        
+        async function saveSupplier() {
+            const id = document.getElementById('supplierId').value;
+            const data = {
+                name: document.getElementById('name').value.trim(),
+                contactPerson: document.getElementById('contactPerson').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                address: document.getElementById('address').value.trim()
+            };
+            
+            if (!data.name) { showToast('请输入供应商名称', 'error'); return; }
+            
+            try {
+                if (id) {
+                    await api.updateSupplier(id, data);
+                    showToast('供应商更新成功', 'success');
+                } else {
+                    await api.createSupplier(data);
+                    showToast('供应商添加成功', 'success');
+                }
+                bootstrap.Modal.getInstance(document.getElementById('supplierModal')).hide();
+                loadSuppliers(currentPage);
+            } catch (error) {
+                showToast(error.message || '保存失败', 'error');
+            }
+        }
+        
+        function deleteSupplier(id) {
+            showConfirm('确定要删除这个供应商吗？', async () => {
+                try {
+                    await api.deleteSupplier(id);
+                    showToast('供应商删除成功', 'success');
+                    loadSuppliers(currentPage);
+                } catch (error) {
+                    showToast(error.message || '删除失败', 'error');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

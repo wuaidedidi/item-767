@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>药品管理 - 药店进销存管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+    <div class="main-wrapper">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="../dashboard.html" class="sidebar-brand">
+                    <i class="bi bi-capsule"></i>
+                    <span>药店管理系统</span>
+                </a>
+            </div>
+            <nav class="sidebar-menu">
+                <div class="menu-category">主菜单</div>
+                <a href="../dashboard.html" class="menu-item"><i class="bi bi-speedometer2"></i><span>控制台</span></a>
+                <div class="menu-category">库存管理</div>
+                <a href="medicine.html" class="menu-item active"><i class="bi bi-capsule-pill"></i><span>药品管理</span></a>
+                <a href="category.html" class="menu-item"><i class="bi bi-tags"></i><span>分类管理</span></a>
+                <a href="inventory.html" class="menu-item"><i class="bi bi-box-seam"></i><span>库存查询</span></a>
+                <div class="menu-category">进销管理</div>
+                <a href="supplier.html" class="menu-item"><i class="bi bi-truck"></i><span>供应商管理</span></a>
+                <a href="purchase.html" class="menu-item"><i class="bi bi-cart-plus"></i><span>采购管理</span></a>
+                <a href="sale.html" class="menu-item"><i class="bi bi-cart-check"></i><span>销售管理</span></a>
+                <div class="menu-category">系统管理</div>
+                <a href="user.html" class="menu-item admin-only"><i class="bi bi-people"></i><span>用户管理</span></a>
+                <a href="profile.html" class="menu-item"><i class="bi bi-person-circle"></i><span>个人中心</span></a>
+            </nav>
+        </aside>
+        
+        <main class="main-content">
+            <header class="top-header">
+                <h1 class="page-title">药品管理</h1>
+                <div class="header-actions">
+                    <div class="dropdown">
+                        <div class="user-dropdown" data-bs-toggle="dropdown">
+                            <div class="user-avatar">A</div>
+                            <div class="user-info">
+                                <div class="user-name">管理员</div>
+                                <div class="user-role">系统管理员</div>
+                            </div>
+                        </div>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="profile.html"><i class="bi bi-person me-2"></i>个人中心</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+            
+            <div class="content-area">
+                <div class="data-card">
+                    <div class="data-card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+                        <h5 class="data-card-title mb-0">药品列表</h5>
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <input type="text" class="form-control" id="searchName" placeholder="搜索药品名称..." style="width: 200px;">
+                            <select class="form-select" id="filterCategory" style="width: 150px;">
+                                <option value="">全部分类</option>
+                            </select>
+                            <button class="btn btn-outline-primary" onclick="loadMedicines()">
+                                <i class="bi bi-search"></i>
+                            </button>
+                            <button class="btn btn-primary ms-2" onclick="showAddModal()">
+                                <i class="bi bi-plus-circle me-2"></i>添加药品
+                            </button>
+                        </div>
+                    </div>
+                    <div class="data-card-body">
+                        <div class="table-responsive">
+                            <table class="table data-table">
+                                <thead>
+                                    <tr>
+                                        <th>编码</th>
+                                        <th>名称</th>
+                                        <th>分类</th>
+                                        <th>规格</th>
+                                        <th>进价</th>
+                                        <th>售价</th>
+                                        <th>库存</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="medicineTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="p-3" id="pagination"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- 添加/编辑弹窗 -->
+    <div class="modal fade" id="medicineModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">添加药品</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="medicineForm">
+                        <input type="hidden" id="medicineId">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">药品编码 *</label>
+                                <input type="text" class="form-control" id="code" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">药品名称 *</label>
+                                <input type="text" class="form-control" id="name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">所属分类 *</label>
+                                <select class="form-select" id="categoryId" required>
+                                    <option value="">请选择分类</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">单位</label>
+                                <input type="text" class="form-control" id="unit" placeholder="如：盒、瓶">
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label">规格</label>
+                                <input type="text" class="form-control" id="specification" placeholder="如：500mg*20片">
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label">生产厂家</label>
+                                <input type="text" class="form-control" id="manufacturer">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">进货价 *</label>
+                                <input type="number" class="form-control" id="purchasePrice" step="0.01" min="0" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">销售价 *</label>
+                                <input type="number" class="form-control" id="salePrice" step="0.01" min="0" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">预警库存</label>
+                                <input type="number" class="form-control" id="warningStock" min="0" value="10">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveMedicine()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast-container"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/common.js"></script>
+    <script>
+        let currentPage = 1;
+        const pageSize = 10;
+        let categories = [];
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            initUserInfo();
+            await loadCategories();
+            await loadMedicines();
+        });
+        
+        async function loadCategories() {
+            try {
+                const response = await api.getAllCategories();
+                categories = response.data;
+                
+                const filterSelect = document.getElementById('filterCategory');
+                const formSelect = document.getElementById('categoryId');
+                
+                categories.forEach(cat => {
+                    filterSelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+                    formSelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+                });
+            } catch (error) {
+                console.error('加载分类失败:', error);
+            }
+        }
+        
+        async function loadMedicines(page = 1) {
+            currentPage = page;
+            const name = document.getElementById('searchName').value;
+            const categoryId = document.getElementById('filterCategory').value;
+            
+            try {
+                const response = await api.getMedicineList({ page, size: pageSize, name, categoryId });
+                const { records, total } = response.data;
+                
+                const tbody = document.getElementById('medicineTableBody');
+                
+                if (records.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="9" class="text-center py-5">
+                                <div class="empty-state">
+                                    <i class="bi bi-capsule"></i>
+                                    <h5>暂无药品数据</h5>
+                                    <p>点击"添加药品"创建新药品</p>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    tbody.innerHTML = records.map(m => `
+                        <tr>
+                            <td><code>${m.code}</code></td>
+                            <td><strong>${m.name}</strong></td>
+                            <td>${m.categoryName || '-'}</td>
+                            <td>${m.specification || '-'}</td>
+                            <td>${formatCurrency(m.purchasePrice)}</td>
+                            <td>${formatCurrency(m.salePrice)}</td>
+                            <td>
+                                <span class="${m.currentStock <= m.warningStock ? 'text-danger fw-bold' : ''}">${m.currentStock || 0}</span>
+                            </td>
+                            <td>${getStatusBadge(m.status)}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary btn-action" onclick="editMedicine(${m.id})">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger btn-action" onclick="deleteMedicine(${m.id})">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                
+                renderPagination('pagination', currentPage, total, pageSize, loadMedicines);
+            } catch (error) {
+                showToast('加载药品列表失败', 'error');
+            }
+        }
+        
+        function showAddModal() {
+            document.getElementById('modalTitle').textContent = '添加药品';
+            document.getElementById('medicineForm').reset();
+            document.getElementById('medicineId').value = '';
+            new bootstrap.Modal(document.getElementById('medicineModal')).show();
+        }
+        
+        async function editMedicine(id) {
+            try {
+                const response = await api.getMedicine(id);
+                const m = response.data;
+                
+                document.getElementById('modalTitle').textContent = '编辑药品';
+                document.getElementById('medicineId').value = m.id;
+                document.getElementById('code').value = m.code;
+                document.getElementById('name').value = m.name;
+                document.getElementById('categoryId').value = m.categoryId || '';
+                document.getElementById('unit').value = m.unit || '';
+                document.getElementById('specification').value = m.specification || '';
+                document.getElementById('manufacturer').value = m.manufacturer || '';
+                document.getElementById('purchasePrice').value = m.purchasePrice;
+                document.getElementById('salePrice').value = m.salePrice;
+                document.getElementById('warningStock').value = m.warningStock || 10;
+                
+                new bootstrap.Modal(document.getElementById('medicineModal')).show();
+            } catch (error) {
+                showToast('加载药品详情失败', 'error');
+            }
+        }
+        
+        async function saveMedicine() {
+            const id = document.getElementById('medicineId').value;
+            const data = {
+                code: document.getElementById('code').value.trim(),
+                name: document.getElementById('name').value.trim(),
+                categoryId: document.getElementById('categoryId').value || null,
+                unit: document.getElementById('unit').value.trim(),
+                specification: document.getElementById('specification').value.trim(),
+                manufacturer: document.getElementById('manufacturer').value.trim(),
+                purchasePrice: parseFloat(document.getElementById('purchasePrice').value),
+                salePrice: parseFloat(document.getElementById('salePrice').value),
+                warningStock: parseInt(document.getElementById('warningStock').value) || 10
+            };
+            
+            if (!data.code || !data.name || !data.purchasePrice || !data.salePrice) {
+                showToast('请填写必填项', 'error');
+                return;
+            }
+            
+            try {
+                if (id) {
+                    await api.updateMedicine(id, data);
+                    showToast('药品更新成功', 'success');
+                } else {
+                    await api.createMedicine(data);
+                    showToast('药品添加成功', 'success');
+                }
+                
+                bootstrap.Modal.getInstance(document.getElementById('medicineModal')).hide();
+                loadMedicines(currentPage);
+            } catch (error) {
+                showToast(error.message || '保存失败', 'error');
+            }
+        }
+        
+        function deleteMedicine(id) {
+            showConfirm('确定要删除这个药品吗？', async () => {
+                try {
+                    await api.deleteMedicine(id);
+                    showToast('药品删除成功', 'success');
+                    loadMedicines(currentPage);
+                } catch (error) {
+                    showToast(error.message || '删除失败', 'error');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

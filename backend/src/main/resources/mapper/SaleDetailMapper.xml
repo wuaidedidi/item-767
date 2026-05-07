@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pharmacy.mapper.SaleDetailMapper">
+    
+    <select id="selectDetailsBySaleId" resultType="com.pharmacy.entity.SaleDetail">
+        SELECT 
+            sd.*,
+            m.name as medicine_name,
+            m.code as medicine_code,
+            m.unit as medicine_unit
+        FROM sale_detail sd
+        LEFT JOIN medicine m ON sd.medicine_id = m.id
+        WHERE sd.sale_id = #{saleId}
+        ORDER BY sd.id
+    </select>
+    
+</mapper>

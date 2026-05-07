@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>销售管理 - 药店进销存管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+    <div class="main-wrapper">
+        <aside class="sidebar">
+            <div class="sidebar-header"><a href="../dashboard.html" class="sidebar-brand"><i class="bi bi-capsule"></i><span>药店管理系统</span></a></div>
+            <nav class="sidebar-menu">
+                <div class="menu-category">主菜单</div>
+                <a href="../dashboard.html" class="menu-item"><i class="bi bi-speedometer2"></i><span>控制台</span></a>
+                <div class="menu-category">库存管理</div>
+                <a href="medicine.html" class="menu-item"><i class="bi bi-capsule-pill"></i><span>药品管理</span></a>
+                <a href="category.html" class="menu-item"><i class="bi bi-tags"></i><span>分类管理</span></a>
+                <a href="inventory.html" class="menu-item"><i class="bi bi-box-seam"></i><span>库存查询</span></a>
+                <div class="menu-category">进销管理</div>
+                <a href="supplier.html" class="menu-item"><i class="bi bi-truck"></i><span>供应商管理</span></a>
+                <a href="purchase.html" class="menu-item"><i class="bi bi-cart-plus"></i><span>采购管理</span></a>
+                <a href="sale.html" class="menu-item active"><i class="bi bi-cart-check"></i><span>销售管理</span></a>
+                <div class="menu-category">系统管理</div>
+                <a href="user.html" class="menu-item admin-only"><i class="bi bi-people"></i><span>用户管理</span></a>
+                <a href="profile.html" class="menu-item"><i class="bi bi-person-circle"></i><span>个人中心</span></a>
+            </nav>
+        </aside>
+        
+        <main class="main-content">
+            <header class="top-header">
+                <h1 class="page-title">销售管理</h1>
+                <div class="header-actions">
+                    <div class="dropdown">
+                        <div class="user-dropdown" data-bs-toggle="dropdown">
+                            <div class="user-avatar">A</div>
+                            <div class="user-info"><div class="user-name">管理员</div><div class="user-role">系统管理员</div></div>
+                        </div>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="profile.html"><i class="bi bi-person me-2"></i>个人中心</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+            
+            <div class="content-area">
+                <div class="data-card">
+                    <div class="data-card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+                        <h5 class="data-card-title mb-0">销售订单</h5>
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <input type="text" class="form-control" id="searchOrderNo" placeholder="订单号..." style="width: 150px;">
+                            <select class="form-select" id="filterStatus" style="width: 130px;">
+                                <option value="">全部状态</option>
+                                <option value="0">待确认</option>
+                                <option value="1">已确认</option>
+                                <option value="2">已取消</option>
+                            </select>
+                            <button class="btn btn-outline-primary" onclick="loadSales()"><i class="bi bi-search"></i></button>
+                            <button class="btn btn-primary ms-2" onclick="showAddModal()"><i class="bi bi-plus-circle me-2"></i>新建销售单</button>
+                        </div>
+                    </div>
+                    <div class="data-card-body">
+                        <div class="table-responsive">
+                            <table class="table data-table">
+                                <thead>
+                                    <tr>
+                                        <th>订单号</th>
+                                        <th>金额</th>
+                                        <th>操作员</th>
+                                        <th>状态</th>
+                                        <th>销售时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="saleTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="p-3" id="pagination"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- 新建销售弹窗 -->
+    <div class="modal fade" id="saleModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">新建销售单</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="saleForm">
+                        <div class="mb-3">
+                            <label class="form-label">备注</label>
+                            <input type="text" class="form-control" id="remark">
+                        </div>
+                        
+                        <h6 class="mb-3">销售明细</h6>
+                        <div class="table-responsive mb-3">
+                            <table class="table table-bordered" id="itemsTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 40%;">药品</th>
+                                        <th>数量</th>
+                                        <th>单价</th>
+                                        <th>小计</th>
+                                        <th style="width: 60px;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="itemsBody"></tbody>
+                            </table>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="addItemRow()">
+                            <i class="bi bi-plus me-1"></i>添加明细
+                        </button>
+                        
+                        <div class="text-end mt-3">
+                            <strong>合计: <span id="totalAmount">¥0.00</span></strong>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveSale()">创建订单</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 查看详情弹窗 -->
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">销售详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="detailContent"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast-container"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/common.js"></script>
+    <script>
+        let currentPage = 1;
+        const pageSize = 10;
+        let medicines = [];
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            initUserInfo();
+            await loadMedicines();
+            await loadSales();
+        });
+        
+        async function loadMedicines() {
+            const response = await api.getAllMedicines();
+            medicines = response.data;
+        }
+        
+        async function loadSales(page = 1) {
+            currentPage = page;
+            const orderNo = document.getElementById('searchOrderNo').value;
+            const status = document.getElementById('filterStatus').value;
+            
+            try {
+                const response = await api.getSaleList({ page, size: pageSize, orderNo, status });
+                const { records, total } = response.data;
+                
+                const tbody = document.getElementById('saleTableBody');
+                if (records.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-5"><div class="empty-state"><i class="bi bi-cart-check"></i><h5>暂无销售记录</h5></div></td></tr>';
+                } else {
+                    tbody.innerHTML = records.map(s => `
+                        <tr>
+                            <td><code>${s.orderNo}</code></td>
+                            <td>${formatCurrency(s.totalAmount)}</td>
+                            <td>${s.operatorName || '-'}</td>
+                            <td>${getStatusBadge(s.status, 'order')}</td>
+                            <td>${formatDate(s.saleTime)}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-info btn-action" onclick="viewSale(${s.id})"><i class="bi bi-eye"></i></button>
+                                ${s.status === 0 ? `
+                                    <button class="btn btn-sm btn-outline-success btn-action" onclick="confirmSale(${s.id})"><i class="bi bi-check-lg"></i></button>
+                                    <button class="btn btn-sm btn-outline-danger btn-action" onclick="cancelSale(${s.id})"><i class="bi bi-x-lg"></i></button>
+                                ` : ''}
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                renderPagination('pagination', currentPage, total, pageSize, loadSales);
+            } catch (error) {
+                showToast('加载销售列表失败', 'error');
+            }
+        }
+        
+        function showAddModal() {
+            document.getElementById('saleForm').reset();
+            document.getElementById('itemsBody').innerHTML = '';
+            addItemRow();
+            updateTotal();
+            new bootstrap.Modal(document.getElementById('saleModal')).show();
+        }
+        
+        function addItemRow() {
+            const tbody = document.getElementById('itemsBody');
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>
+                    <select class="form-select form-select-sm" name="medicineId" required onchange="onMedicineChange(this)">
+                        <option value="">选择药品</option>
+                        ${medicines.map(m => `<option value="${m.id}" data-price="${m.salePrice}">${m.name}</option>`).join('')}
+                    </select>
+                </td>
+                <td><input type="number" class="form-control form-control-sm" name="quantity" min="1" value="1" required onchange="calculateRow(this)"></td>
+                <td><input type="number" class="form-control form-control-sm" name="unitPrice" step="0.01" min="0" required onchange="calculateRow(this)"></td>
+                <td><input type="text" class="form-control form-control-sm" name="subtotal" readonly></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+            `;
+            tbody.appendChild(row);
+        }
+        
+        function onMedicineChange(select) {
+            const row = select.closest('tr');
+            const option = select.options[select.selectedIndex];
+            const price = option.dataset.price || 0;
+            row.querySelector('[name="unitPrice"]').value = price;
+            calculateRow(select);
+        }
+        
+        function calculateRow(input) {
+            const row = input.closest('tr');
+            const quantity = parseFloat(row.querySelector('[name="quantity"]').value) || 0;
+            const unitPrice = parseFloat(row.querySelector('[name="unitPrice"]').value) || 0;
+            row.querySelector('[name="subtotal"]').value = (quantity * unitPrice).toFixed(2);
+            updateTotal();
+        }
+        
+        function updateTotal() {
+            let total = 0;
+            document.querySelectorAll('#itemsBody [name="subtotal"]').forEach(input => {
+                total += parseFloat(input.value) || 0;
+            });
+            document.getElementById('totalAmount').textContent = formatCurrency(total);
+        }
+        
+        function removeRow(btn) {
+            btn.closest('tr').remove();
+            updateTotal();
+        }
+        
+        async function saveSale() {
+            const remark = document.getElementById('remark').value;
+            
+            const items = [];
+            const rows = document.querySelectorAll('#itemsBody tr');
+            for (const row of rows) {
+                const medicineId = row.querySelector('[name="medicineId"]').value;
+                const quantity = parseInt(row.querySelector('[name="quantity"]').value);
+                const unitPrice = parseFloat(row.querySelector('[name="unitPrice"]').value);
+                
+                if (!medicineId || !quantity || !unitPrice) {
+                    showToast('请填写完整的销售明细', 'error');
+                    return;
+                }
+                items.push({ medicineId, quantity, unitPrice });
+            }
+            
+            if (items.length === 0) { showToast('请至少添加一条销售明细', 'error'); return; }
+            
+            try {
+                await api.createSale({ remark, items });
+                showToast('销售单创建成功', 'success');
+                bootstrap.Modal.getInstance(document.getElementById('saleModal')).hide();
+                loadSales();
+            } catch (error) {
+                showToast(error.message || '创建失败', 'error');
+            }
+        }
+        
+        async function viewSale(id) {
+            try {
+                const response = await api.getSale(id);
+                const { sale, details } = response.data;
+                
+                document.getElementById('detailContent').innerHTML = `
+                    <div class="row mb-3">
+                        <div class="col-md-6"><strong>订单号:</strong> ${sale.orderNo}</div>
+                        <div class="col-md-6"><strong>状态:</strong> ${getStatusBadge(sale.status, 'order')}</div>
+                        <div class="col-md-6"><strong>金额:</strong> ${formatCurrency(sale.totalAmount)}</div>
+                        <div class="col-md-6"><strong>时间:</strong> ${formatDate(sale.saleTime)}</div>
+                    </div>
+                    <table class="table table-bordered">
+                        <thead><tr><th>药品</th><th>数量</th><th>单价</th><th>小计</th></tr></thead>
+                        <tbody>
+                            ${details.map(d => `<tr>
+                                <td>${d.medicineName}</td>
+                                <td>${d.quantity}</td>
+                                <td>${formatCurrency(d.unitPrice)}</td>
+                                <td>${formatCurrency(d.subtotal)}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                `;
+                new bootstrap.Modal(document.getElementById('detailModal')).show();
+            } catch (error) {
+                showToast('加载详情失败', 'error');
+            }
+        }
+        
+        function confirmSale(id) {
+            showConfirm('确认销售出库？确认后将扣减库存', async () => {
+                try {
+                    await api.confirmSale(id);
+                    showToast('销售确认成功，库存已更新', 'success');
+                    loadSales(currentPage);
+                } catch (error) {
+                    showToast(error.message || '确认失败', 'error');
+                }
+            });
+        }
+        
+        function cancelSale(id) {
+            showConfirm('确定要取消此销售单吗？', async () => {
+                try {
+                    await api.cancelSale(id);
+                    showToast('销售单已取消', 'success');
+                    loadSales(currentPage);
+                } catch (error) {
+                    showToast(error.message || '取消失败', 'error');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
